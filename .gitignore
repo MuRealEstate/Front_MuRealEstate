@@ -40,3 +40,5 @@ __screenshots__/
 
 # Figma Make export (solo referencia)
 figma-export/
+
+.env
