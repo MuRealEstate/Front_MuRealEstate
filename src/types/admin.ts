@@ -101,7 +101,7 @@ export interface Aviso {
 }
 
 // ── Agenda de visitas ──
-export type EstadoVisita = 'programada' | 'confirmada' | 'completada' | 'cancelada'
+export type EstadoVisita = 'programada' | 'confirmada' | 'reprogramada' | 'completada' | 'cancelada'
 
 export interface Visita {
   id: number
@@ -120,5 +120,22 @@ export interface Visita {
   /** minutos */
   duracion: number
   estado: EstadoVisita
+  notas: string
+  /** Ids de la API (solo cuando el front está conectado al back). */
+  propiedadId?: number
+  prospectoId?: number
+  asesorId?: number | null
+  /** presencial | virtual */
+  modalidad?: 'presencial' | 'virtual'
+}
+
+/** Datos para agendar una visita en la API (POST /citas). */
+export interface CitaNueva {
+  propiedadId: number
+  prospectoId: number
+  asesorId: number
+  modalidad: 'presencial' | 'virtual'
+  fecha: string
+  hora: string
   notas: string
 }

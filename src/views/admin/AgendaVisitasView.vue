@@ -15,8 +15,9 @@ import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import MiniCalendar from '@/components/admin/agenda/MiniCalendar.vue'
 import VisitaCard from '@/components/admin/agenda/VisitaCard.vue'
 import VisitaModal from '@/components/admin/agenda/VisitaModal.vue'
+import CitaModal from '@/components/admin/agenda/CitaModal.vue'
+import MotivoModal from '@/components/admin/MotivoModal.vue'
 import {
-  ASESORES,
   ESTADO_VISITA,
   ESTADOS_VISITA,
   formatDateLabel,
@@ -24,8 +25,10 @@ import {
 } from '@/components/admin/agenda/agenda'
 import { iniciales } from '@/components/admin/estadoPropiedad'
 import { adminVisitasService } from '@/services/admin.service'
-import type { EstadoVisita, Visita } from '@/types/admin'
+import { ApiError, USE_MOCKS } from '@/services/http'
+import type { CitaNueva, EstadoVisita, Visita } from '@/types/admin'
 import { SERIF } from '@/config'
+import { useRoute } from 'vue-router'
 
 const visitas = ref<Visita[]>([])
 const search = ref('')
@@ -34,10 +37,50 @@ const filtroAsesor = ref('Todos')
 const selectedDate = ref<string | null>(null)
 const modalOpen = ref(false)
 const editTarget = ref<Visita | undefined>()
+const cancelando = ref<Visita | null>(null)
+const citaModal = ref<InstanceType<typeof CitaModal> | null>(null)
+/** Al llegar desde el CRM con ?prospecto=ID se abre «Nueva visita» con ese interesado. */
+const prospectoInicial = ref<number | undefined>()
+const route = useRoute()
 
 onMounted(async () => {
   visitas.value = await adminVisitasService.listar()
+  const id = Number(route.query.prospecto)
+  if (!USE_MOCKS && id) {
+    prospectoInicial.value = id
+    openNew()
+  }
 })
+
+function reemplazar(v: Visita) {
+  visitas.value = visitas.value.some((x) => x.id === v.id)
+    ? visitas.value.map((x) => (x.id === v.id ? v : x))
+    : [...visitas.value, v]
+}
+
+/** Errores de reglas de negocio (empalme, fecha pasada) se muestran dentro del modal. */
+async function conModal(fn: () => Promise<Visita>) {
+  try {
+    reemplazar(await fn())
+    cerrarModal()
+  } catch (e) {
+    if (e instanceof ApiError && e.status < 500 && citaModal.value)
+      citaModal.value.mostrarError(e.message)
+    else throw e
+  }
+}
+
+const handleAgendar = (datos: CitaNueva) => conModal(() => adminVisitasService.agendar(datos))
+function handleReprogramar(d: { fecha: string; hora: string; motivo: string }) {
+  const id = editTarget.value!.id
+  return conModal(() => adminVisitasService.reprogramar(id, d.fecha, d.hora, d.motivo))
+}
+
+async function confirmarCancelacion(motivo: string) {
+  const v = cancelando.value!
+  cancelando.value = null
+  reemplazar(await adminVisitasService.cambiarEstado(v.id, 'cancelada', motivo))
+}
 
 async function handleSave(data: Omit<Visita, 'id'>) {
   if (editTarget.value) {
@@ -56,8 +99,11 @@ async function handleDelete(id: number) {
 }
 
 async function handleStatus(id: number, estado: EstadoVisita) {
-  const actualizada = await adminVisitasService.actualizar(id, { estado })
-  visitas.value = visitas.value.map((v) => (v.id === id ? actualizada : v))
+  if (estado === 'cancelada' && !USE_MOCKS) {
+    cancelando.value = visitas.value.find((v) => v.id === id) ?? null
+    return
+  }
+  reemplazar(await adminVisitasService.cambiarEstado(id, estado))
 }
 
 function openEdit(v: Visita) {
@@ -71,6 +117,7 @@ function openNew() {
 function cerrarModal() {
   modalOpen.value = false
   editTarget.value = undefined
+  prospectoInicial.value = undefined
 }
 
 const filtered = computed(() => {
@@ -106,7 +153,7 @@ const stats = computed(() => [
   {
     label: 'Próximas',
     value: visitas.value.filter(
-      (v) => v.fecha > today && (v.estado === 'programada' || v.estado === 'confirmada'),
+      (v) => v.fecha > today && ['programada', 'confirmada', 'reprogramada'].includes(v.estado),
     ).length,
     color: 'text-sky-400',
     icon: Clock,
@@ -126,7 +173,11 @@ const stats = computed(() => [
 ])
 
 const filtrosEstado = ['todas', ...ESTADOS_VISITA] as const
-const asesores = ['Todos', ...ASESORES]
+const asesores = computed(() =>
+  ['Todos', ...new Set(visitas.value.map((v) => v.asesor))].sort((a, b) =>
+    a === 'Todos' ? -1 : b === 'Todos' ? 1 : a.localeCompare(b),
+  ),
+)
 const contarEstado = (s: EstadoVisita | 'todas') =>
   s === 'todas' ? visitas.value.length : visitas.value.filter((v) => v.estado === s).length
 const contarAsesor = (a: string) =>
@@ -308,6 +359,7 @@ const filtroCls = (active: boolean) => [
                   :key="v.id"
                   :v="v"
                   @edit="openEdit(v)"
+                  :eliminable="USE_MOCKS"
                   @delete="handleDelete(v.id)"
                   @status="handleStatus(v.id, $event)"
                 />
@@ -333,6 +385,31 @@ const filtroCls = (active: boolean) => [
       </div>
     </div>
 
-    <VisitaModal v-if="modalOpen" :initial="editTarget" @close="cerrarModal" @save="handleSave" />
+    <template v-if="modalOpen">
+      <VisitaModal v-if="USE_MOCKS" :initial="editTarget" @close="cerrarModal" @save="handleSave" />
+      <CitaModal
+        v-else
+        ref="citaModal"
+        :initial="editTarget"
+        :prospecto-id="prospectoInicial"
+        @close="cerrarModal"
+        @agendar="handleAgendar"
+        @reprogramar="handleReprogramar"
+      />
+    </template>
+    <MotivoModal
+      v-if="cancelando"
+      titulo="Cancelar visita"
+      :descripcion="`${cancelando.propiedad} · ${cancelando.interesado}`"
+      placeholder="¿Por qué se cancela la visita?"
+      confirmar="Cancelar visita"
+      :sugerencias="[
+        'El cliente no puede asistir',
+        'La propiedad ya no está disponible',
+        'Reagendar más adelante',
+      ]"
+      @close="cancelando = null"
+      @confirm="confirmarCancelacion"
+    />
   </div>
 </template>

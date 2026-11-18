@@ -28,9 +28,10 @@ npm run lint
 | `/admin/new-property` | Alta de propiedad | admin |
 | `/admin/users` | Usuarios, roles y permisos | admin |
 | `/admin/requests` | Solicitudes y avisos internos | admin |
-| `/admin/agenda` | Agenda de visitas | admin |
+| `/admin/crm` | CRM de prospectos: etapas, seguimiento y visitas del interesado | admin |
+| `/admin/agenda` | Agenda de visitas (agendar, confirmar, reprogramar, cancelar con motivo) | admin |
 | `/admin/activity` | Bitácora de auditoría (registra moderación, documentos, reseñas, contratos y entregas) | admin |
-| `/admin/analitica` | Dashboard de analítica y exportación CSV | admin |
+| `/admin/analitica` | Dashboard administrativo con indicadores de la API y reporte CSV por periodo | admin |
 | `/admin/expedientes` | Bóveda digital de expedientes legales | admin |
 | `/admin/resenas` | Moderación de reseñas y calificaciones | admin |
 | `/admin/contratos` | Plantillas de contratos y borradores imprimibles | admin |

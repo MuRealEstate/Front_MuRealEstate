@@ -16,6 +16,12 @@ export const ESTADO_VISITA: Record<
     bg: 'bg-emerald-400/10 border-emerald-400/20',
     dot: 'bg-emerald-400',
   },
+  reprogramada: {
+    label: 'Reprogramada',
+    color: 'text-amber-400',
+    bg: 'bg-amber-400/10 border-amber-400/20',
+    dot: 'bg-amber-400',
+  },
   completada: {
     label: 'Completada',
     color: 'text-white/40',
@@ -48,7 +54,7 @@ export const MESES = [
 ]
 export const DIAS_SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
-// TODO(back): obtener asesores desde /admin/usuarios.
+// Solo para el modo mock: con la API los asesores salen de /usuarios/personal.
 export const ASESORES = ['Carlos Cano', 'María López', 'Ana Torres']
 export const DURACIONES = [30, 45, 60, 75, 90, 120]
 export const TIPOS_INMUEBLE_VISITA = [

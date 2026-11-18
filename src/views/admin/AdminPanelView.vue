@@ -19,6 +19,7 @@ import {
   Search,
   TrendingUp,
   User,
+  Contact,
 } from 'lucide-vue-next'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import AdminPropCard from '@/components/admin/AdminPropCard.vue'
@@ -129,7 +130,8 @@ function logout() {
 }
 
 const accesos = [
-  { label: 'Analítica', icon: BarChart3, to: '/admin/analitica' },
+  { label: 'Dashboard', icon: BarChart3, to: '/admin/analitica' },
+  { label: 'CRM', icon: Contact, to: '/admin/crm' },
   { label: 'Agenda', icon: CalendarCheck, to: '/admin/agenda' },
   { label: 'Usuarios', icon: User, to: '/admin/users' },
   { label: 'Solicitudes', icon: Inbox, to: '/admin/requests' },

@@ -102,6 +102,11 @@ const router = createRouter({
           component: () => import('@/views/admin/RequestCenterView.vue'),
         },
         {
+          path: 'crm',
+          name: 'admin-crm',
+          component: () => import('@/views/admin/CrmProspectosView.vue'),
+        },
+        {
           path: 'agenda',
           name: 'admin-agenda',
           component: () => import('@/views/admin/AgendaVisitasView.vue'),

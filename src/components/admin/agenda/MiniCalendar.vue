@@ -33,7 +33,9 @@ const dias = computed(() =>
       dateStr,
       isToday: dateStr === todayStr,
       hasVisitas: estados.length > 0,
-      hasPending: estados.some((s) => s === 'programada' || s === 'confirmada'),
+      hasPending: estados.some(
+        (s) => s === 'programada' || s === 'confirmada' || s === 'reprogramada',
+      ),
     }
   }),
 )

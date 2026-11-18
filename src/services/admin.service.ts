@@ -22,6 +22,7 @@ import type {
   RolAdmin,
   Solicitud,
   TipoAviso,
+  CitaNueva,
   UsuarioAdmin,
   Visita,
 } from '@/types/admin'
@@ -826,5 +827,135 @@ export const adminAvisosService = {
   },
 }
 
-// La agenda usa prospectos y citas de la API, que el front aún no tiene: sigue en memoria.
-export const adminVisitasService = resource<Visita>('/admin/visitas', visitas, false)
+// ── Agenda de visitas (/citas) ───────────────────────────────────────────────
+
+interface CitaApi {
+  id: number
+  propiedad_id: number
+  prospecto_id: number
+  asesor_id: number | null
+  fecha_hora: string
+  tipo: 'presencial' | 'virtual'
+  estado: 'programada' | 'confirmada' | 'reprogramada' | 'cancelada' | 'realizada'
+  notas: string | null
+}
+
+interface ProspectoAgendaApi {
+  id: number
+  nombre: string
+  telefono: string | null
+  email: string | null
+}
+
+/** La API llama «realizada» a lo que la agenda muestra como «Completada». */
+const ESTADO_CITA: Record<CitaApi['estado'], Visita['estado']> = {
+  programada: 'programada',
+  confirmada: 'confirmada',
+  reprogramada: 'reprogramada',
+  cancelada: 'cancelada',
+  realizada: 'completada',
+}
+
+/** Fecha y hora locales del navegador → ISO con zona horaria (la API exige zona). */
+function aFechaHoraApi(fecha: string, horaLocal: string) {
+  return new Date(`${fecha}T${horaLocal}:00`).toISOString()
+}
+
+/** Catálogos que la agenda necesita para mostrar nombres en lugar de ids. */
+async function contextoAgenda() {
+  const [props, prospectos, nombres] = await Promise.all([
+    todasLasPaginas<PropiedadPanelApi>('/propiedades'),
+    http<ProspectoAgendaApi[]>('/prospectos', { query: { limite: 200 } }),
+    nombresPersonal(),
+  ])
+  return {
+    propiedades: new Map(props.map((p) => [p.id, p])),
+    prospectos: new Map(prospectos.map((p) => [p.id, p])),
+    nombres,
+  }
+}
+
+function aVisita(c: CitaApi, ctx: Awaited<ReturnType<typeof contextoAgenda>>): Visita {
+  const p = ctx.propiedades.get(c.propiedad_id)
+  const pr = ctx.prospectos.get(c.prospecto_id)
+  const inicio = new Date(c.fecha_hora)
+  return {
+    id: c.id,
+    propiedad: p?.titulo ?? `Propiedad ${c.propiedad_id}`,
+    tipoInmueble: p ? etiquetaDeTipo(p.tipo) : '',
+    direccion: p ? [p.ubicacion.zona, p.ubicacion.ciudad].filter(Boolean).join(', ') : '',
+    imagen: p ? fotos(p.medios).portada : '',
+    interesado: pr?.nombre ?? `Prospecto ${c.prospecto_id}`,
+    telefonoInteresado: pr?.telefono ?? '',
+    correoInteresado: pr?.email ?? '',
+    asesor: (c.asesor_id && ctx.nombres.get(c.asesor_id)) || 'Sin asesor',
+    fecha: toYMD(inicio),
+    hora: hora(c.fecha_hora),
+    duracion: 60, // La API considera visitas de una hora para detectar empalmes.
+    estado: ESTADO_CITA[c.estado],
+    notas: c.notas ?? '',
+    propiedadId: c.propiedad_id,
+    prospectoId: c.prospecto_id,
+    asesorId: c.asesor_id,
+    modalidad: c.tipo,
+  }
+}
+
+function toYMD(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const visitasBase = resource<Visita>('/citas', visitas, false)
+
+export const adminVisitasService = {
+  async listar(): Promise<Visita[]> {
+    if (USE_MOCKS) return visitasBase.listar()
+    const [citas, ctx] = await Promise.all([http<CitaApi[]>('/citas'), contextoAgenda()])
+    return citas.map((c) => aVisita(c, ctx))
+  },
+
+  /** Agenda una visita nueva. La API valida fecha futura y empalmes del asesor (RN-05). */
+  async agendar(datos: CitaNueva): Promise<Visita> {
+    const c = await http<CitaApi>('/citas', {
+      method: 'POST',
+      body: {
+        propiedad_id: datos.propiedadId,
+        prospecto_id: datos.prospectoId,
+        asesor_id: datos.asesorId,
+        fecha_hora: aFechaHoraApi(datos.fecha, datos.hora),
+        tipo: datos.modalidad,
+        notas: datos.notas.trim() || null,
+      },
+    })
+    return aVisita(c, await contextoAgenda())
+  },
+
+  async reprogramar(id: number, fecha: string, horaLocal: string, motivo?: string) {
+    const c = await http<CitaApi>(`/citas/${id}/reprogramacion`, {
+      method: 'PATCH',
+      body: { fecha_hora: aFechaHoraApi(fecha, horaLocal), motivo: motivo?.trim() || null },
+    })
+    return aVisita(c, await contextoAgenda())
+  },
+
+  /** Cambia el estado con el endpoint que corresponde; cancelar exige motivo. */
+  async cambiarEstado(id: number, estado: Visita['estado'], motivo?: string): Promise<Visita> {
+    if (USE_MOCKS) return visitasBase.actualizar(id, { estado })
+    const ruta = {
+      confirmada: 'confirmacion',
+      completada: 'realizacion',
+      cancelada: 'cancelacion',
+    }[estado as 'confirmada' | 'completada' | 'cancelada']
+    if (!ruta) throw new ApiError(422, 'Para reprogramar usa la opción «Reprogramar».')
+    const c = await http<CitaApi>(`/citas/${id}/${ruta}`, {
+      method: 'PATCH',
+      body: estado === 'cancelada' ? { motivo } : undefined,
+    })
+    return aVisita(c, await contextoAgenda())
+  },
+
+  // Solo modo mock (sin back): alta y edición libres como en la maqueta.
+  crear: (data: Omit<Visita, 'id'>) => visitasBase.crear(data),
+  actualizar: (id: number, patch: Partial<Visita>) => visitasBase.actualizar(id, patch),
+  eliminar: (id: number) => visitasBase.eliminar(id),
+}

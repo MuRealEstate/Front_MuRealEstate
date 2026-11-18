@@ -1,98 +1,169 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { BarChart3, Clock, Download, Eye, Star, TrendingUp } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
+import { BarChart3, Building2, CalendarClock, Download, Inbox, TrendingUp } from 'lucide-vue-next'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import AdminLogoutActions from '@/components/admin/AdminLogoutActions.vue'
-import { analiticaService } from '@/services/modulos.service'
-import type { Analitica, PeriodoAnalitica } from '@/types/modulos'
+import { dashboardService, type FilaReporte, type Indicadores } from '@/services/dashboard.service'
 import { SERIF } from '@/config'
 
-const periodo = ref<PeriodoAnalitica>(90)
-const data = ref<Analitica | null>(null)
+type Periodo = 30 | 90 | 365
+
+const periodo = ref<Periodo>(30)
+const data = ref<Indicadores | null>(null)
+const reporte = ref<FilaReporte[]>([])
 const cargando = ref(true)
+const descargando = ref(false)
+
+onMounted(async () => {
+  try {
+    data.value = await dashboardService.indicadores()
+  } finally {
+    cargando.value = false
+  }
+})
 
 watch(
   periodo,
   async (p) => {
-    cargando.value = true
-    try {
-      data.value = await analiticaService.obtener(p)
-    } finally {
-      cargando.value = false
-    }
+    reporte.value = await dashboardService.reporte(p)
   },
   { immediate: true },
 )
 
+async function exportarCsv() {
+  descargando.value = true
+  try {
+    await dashboardService.descargarCsv(periodo.value)
+  } finally {
+    descargando.value = false
+  }
+}
+
+const suma = (r: Record<string, number> | undefined) =>
+  Object.values(r ?? {}).reduce((s, n) => s + n, 0)
+
 const kpis = computed(() => {
-  const k = data.value?.kpis
-  if (!k) return []
+  const d = data.value
+  if (!d) return []
   return [
     {
-      label: 'Visitas a fichas',
-      value: k.visitasTotales.toLocaleString('es-MX'),
-      icon: Eye,
+      label: 'Propiedades activas',
+      value: d.propiedades.total_activas,
+      nota: `${d.propiedades.por_estado_publicacion.publicada ?? 0} publicadas`,
+      icon: Building2,
       color: 'text-sky-400',
     },
     {
-      label: 'Días promedio de aprobación',
-      value: k.tiempoAprobacionDias.toFixed(1),
-      icon: Clock,
+      label: 'Solicitudes sin atender',
+      value: (d.solicitudes.nueva ?? 0) + (d.solicitudes.asignada ?? 0),
+      nota: `${d.solicitudes.nueva ?? 0} nuevas sin asignar`,
+      icon: Inbox,
       color: 'text-amber-400',
     },
     {
-      label: 'Conversión citas → ofertas',
-      value: `${k.conversionCitasOfertas} %`,
-      icon: TrendingUp,
+      label: 'Visitas en los próximos 7 días',
+      value: d.visitas.proximos_7_dias,
+      nota: `${d.visitas.por_estado.realizada ?? 0} realizadas en total`,
+      icon: CalendarClock,
       color: 'text-emerald-400',
     },
     {
-      label: 'Calificación promedio',
-      value: k.resenaPromedio.toFixed(1),
-      icon: Star,
+      label: 'Tasa de cierre del CRM',
+      value: `${d.prospectos.tasa_cierre_pct} %`,
+      nota: `${suma(d.prospectos.por_etapa)} prospectos registrados`,
+      icon: TrendingUp,
       color: 'text-[#b8935a]',
     },
   ]
 })
 
-const maxVistas = computed(() =>
-  Math.max(1, ...(data.value?.masVistas.map((p) => p.visitas) ?? [1])),
-)
-const maxDias = computed(() =>
-  Math.max(1, ...(data.value?.aprobacionPorMes.map((m) => m.dias) ?? [1])),
-)
-const maxCitas = computed(() => Math.max(1, ...(data.value?.embudo.map((m) => m.citas) ?? [1])))
-
-function exportarCsv() {
-  if (!data.value) return
-  const filas = [
-    ['Asesor', 'Citas', 'Ofertas', 'Cierres', 'Conversión (%)'],
-    ...data.value.asesores.map((a) => [
-      a.nombre,
-      a.citas,
-      a.ofertas,
-      a.cierres,
-      a.citas ? Math.round((a.ofertas / a.citas) * 100) : 0,
-    ]),
-    [],
-    ['Propiedad', 'Visitas'],
-    ...data.value.masVistas.map((p) => [p.titulo, p.visitas]),
-  ]
-  const csv = filas
-    .map((f) => f.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-    .join('\n')
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `reporte-mu-real-estate-${periodo.value}d.csv`
-  a.click()
-  URL.revokeObjectURL(url)
+/** Barras horizontales: etiqueta, valor y color por grupo. */
+interface Barra {
+  label: string
+  valor: number
+  color: string
 }
+
+function barras(r: Record<string, number> | undefined, def: [string, string, string][]): Barra[] {
+  return def.map(([clave, label, color]) => ({ label, valor: r?.[clave] ?? 0, color }))
+}
+
+const embudo = computed(() =>
+  barras(data.value?.prospectos.por_etapa, [
+    ['nuevo', 'Nuevo', 'bg-sky-400/80'],
+    ['contactado', 'Contactado', 'bg-sky-400/60'],
+    ['en_visita', 'En visita', 'bg-amber-400/70'],
+    ['en_oferta', 'En oferta', 'bg-[#b8935a]/80'],
+    ['cerrado', 'Cerrado', 'bg-emerald-400/80'],
+    ['perdido', 'Perdido', 'bg-red-400/60'],
+  ]),
+)
+const publicacion = computed(() =>
+  barras(data.value?.propiedades.por_estado_publicacion, [
+    ['publicada', 'Publicada', 'bg-emerald-400/80'],
+    ['borrador', 'Borrador', 'bg-white/30'],
+    ['en_revision', 'En revisión', 'bg-amber-400/70'],
+    ['oculta', 'Oculta', 'bg-sky-400/60'],
+    ['rechazada', 'Rechazada', 'bg-red-400/60'],
+  ]),
+)
+const disponibilidad = computed(() =>
+  barras(data.value?.propiedades.por_disponibilidad, [
+    ['disponible', 'Disponible', 'bg-emerald-400/80'],
+    ['apartada', 'Apartada', 'bg-amber-400/70'],
+    ['vendida', 'Vendida', 'bg-[#b8935a]/80'],
+    ['rentada', 'Rentada', 'bg-sky-400/70'],
+  ]),
+)
+const visitas = computed(() =>
+  barras(data.value?.visitas.por_estado, [
+    ['programada', 'Programada', 'bg-sky-400/80'],
+    ['confirmada', 'Confirmada', 'bg-emerald-400/80'],
+    ['reprogramada', 'Reprogramada', 'bg-amber-400/70'],
+    ['realizada', 'Realizada', 'bg-white/40'],
+    ['cancelada', 'Cancelada', 'bg-red-400/60'],
+  ]),
+)
+const solicitudes = computed(() =>
+  barras(data.value?.solicitudes, [
+    ['nueva', 'Nueva', 'bg-amber-400/70'],
+    ['asignada', 'Asignada', 'bg-sky-400/80'],
+    ['atendida', 'Atendida', 'bg-emerald-400/80'],
+    ['descartada', 'Descartada', 'bg-white/30'],
+  ]),
+)
+
+const secciones = computed(() => [
+  { titulo: 'Embudo del CRM', nota: 'Prospectos por etapa de seguimiento.', filas: embudo.value },
+  {
+    titulo: 'Visitas por estado',
+    nota: 'Todas las citas registradas en la agenda.',
+    filas: visitas.value,
+  },
+  {
+    titulo: 'Propiedades por estado de publicación',
+    nota: 'Solo propiedades activas.',
+    filas: publicacion.value,
+  },
+  {
+    titulo: 'Propiedades por disponibilidad',
+    nota: 'Solo propiedades activas.',
+    filas: disponibilidad.value,
+  },
+  {
+    titulo: 'Solicitudes por estado',
+    nota: 'Contacto y visita desde el sitio.',
+    filas: solicitudes.value,
+  },
+])
+
+const maxDe = (filas: Barra[]) => Math.max(1, ...filas.map((f) => f.valor))
+const etiquetaPeriodo = (p: Periodo) => (p === 365 ? '12 meses' : `${p} días`)
 </script>
 
 <template>
   <div class="min-h-screen bg-[#0d0d0c] font-['DM_Sans',sans-serif]">
-    <AdminTopBar section="Analítica y reportes" wide>
+    <AdminTopBar section="Dashboard y reportes" wide>
       <template #actions><AdminLogoutActions /></template>
     </AdminTopBar>
 
@@ -101,32 +172,11 @@ function exportarCsv() {
         <div>
           <div class="flex items-center gap-3 mb-1">
             <BarChart3 :size="20" class="text-[#b8935a]" />
-            <h1 class="text-white text-2xl" :style="SERIF">Dashboard de analítica</h1>
+            <h1 class="text-white text-2xl" :style="SERIF">Dashboard administrativo</h1>
           </div>
           <p class="text-white/30 text-sm ml-8">
-            Indicadores clave de la operación de MU Real Estate.
+            Indicadores de propiedades, solicitudes, prospectos y visitas.
           </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="flex bg-white/4 border border-white/8 rounded-lg p-1">
-            <button
-              v-for="p in [30, 90, 365] as const"
-              :key="p"
-              :class="[
-                'px-3 py-1.5 rounded-md text-xs font-medium transition-all',
-                periodo === p ? 'bg-white/12 text-white/90' : 'text-white/35 hover:text-white/60',
-              ]"
-              @click="periodo = p"
-            >
-              {{ p === 365 ? '12 meses' : `${p} días` }}
-            </button>
-          </div>
-          <button
-            class="flex items-center gap-2 bg-white text-[#0d0d0c] text-sm font-medium px-4 py-2 rounded-lg hover:bg-white/90 transition-all"
-            @click="exportarCsv"
-          >
-            <Download :size="14" /> Exportar CSV
-          </button>
         </div>
       </div>
 
@@ -142,130 +192,78 @@ function exportarCsv() {
               <span class="text-xs tracking-wide opacity-80">{{ k.label }}</span>
             </div>
             <p class="text-white text-2xl font-medium" :style="SERIF">{{ k.value }}</p>
+            <p class="text-white/25 text-[11px] mt-1">{{ k.nota }}</p>
           </div>
         </div>
 
         <div v-if="data" class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <!-- Más vistas -->
-          <section class="bg-white/3 border border-white/6 rounded-xl p-5">
-            <h2 class="text-white/70 text-sm font-medium mb-5">Propiedades más vistas</h2>
+          <section
+            v-for="s in secciones"
+            :key="s.titulo"
+            class="bg-white/3 border border-white/6 rounded-xl p-5"
+          >
+            <h2 class="text-white/70 text-sm font-medium mb-1">{{ s.titulo }}</h2>
+            <p class="text-white/25 text-xs mb-5">{{ s.nota }}</p>
             <div class="flex flex-col gap-3.5">
-              <div v-for="p in data.masVistas" :key="p.titulo">
+              <div v-for="f in s.filas" :key="f.label">
                 <div class="flex justify-between text-xs mb-1.5">
-                  <span class="text-white/60 truncate pr-3">{{ p.titulo }}</span>
-                  <span class="text-white/40 tabular-nums">{{
-                    p.visitas.toLocaleString('es-MX')
-                  }}</span>
+                  <span class="text-white/60">{{ f.label }}</span>
+                  <span class="text-white/40 tabular-nums">{{ f.valor }}</span>
                 </div>
                 <div class="h-2 rounded-full bg-white/6 overflow-hidden">
                   <div
-                    class="h-full rounded-full bg-sky-400/80 transition-all duration-500"
-                    :style="{ width: `${(p.visitas / maxVistas) * 100}%` }"
+                    :class="['h-full rounded-full transition-all duration-500', f.color]"
+                    :style="{ width: `${(f.valor / maxDe(s.filas)) * 100}%` }"
                   />
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- Tiempo de aprobación -->
+          <!-- Reporte por periodo -->
           <section class="bg-white/3 border border-white/6 rounded-xl p-5">
-            <h2 class="text-white/70 text-sm font-medium mb-1">Tiempo promedio de aprobación</h2>
-            <p class="text-white/25 text-xs mb-5">
-              Días entre el envío del propietario y la decisión del equipo.
-            </p>
-            <div class="flex items-end gap-3 h-44">
-              <div
-                v-for="m in data.aprobacionPorMes"
-                :key="m.mes"
-                class="flex-1 flex flex-col items-center gap-2 h-full justify-end"
-              >
-                <span class="text-white/50 text-[11px] tabular-nums">{{ m.dias.toFixed(1) }}</span>
-                <div
-                  class="w-full max-w-12 rounded-t-md bg-amber-400/70 transition-all duration-500"
-                  :style="{ height: `${(m.dias / maxDias) * 100}%` }"
-                />
-                <span class="text-white/30 text-[11px]">{{ m.mes }}</span>
+            <div class="flex items-start justify-between gap-3 flex-wrap mb-4">
+              <div>
+                <h2 class="text-white/70 text-sm font-medium mb-1">Reporte del periodo</h2>
+                <p class="text-white/25 text-xs">
+                  Movimiento de los últimos {{ etiquetaPeriodo(periodo) }}.
+                </p>
               </div>
-            </div>
-          </section>
-
-          <!-- Embudo -->
-          <section class="bg-white/3 border border-white/6 rounded-xl p-5">
-            <div class="flex items-center justify-between mb-5">
-              <h2 class="text-white/70 text-sm font-medium">Conversión de citas a ofertas</h2>
-              <div class="flex items-center gap-3 text-[11px] text-white/40">
-                <span class="flex items-center gap-1.5"
-                  ><span class="w-2 h-2 rounded-sm bg-white/25" /> Citas</span
-                >
-                <span class="flex items-center gap-1.5"
-                  ><span class="w-2 h-2 rounded-sm bg-emerald-400" /> Ofertas</span
-                >
-              </div>
-            </div>
-            <div class="flex items-end gap-4 h-44">
-              <div
-                v-for="m in data.embudo"
-                :key="m.mes"
-                class="flex-1 flex flex-col items-center gap-2 h-full justify-end"
-              >
-                <div class="flex items-end gap-1 w-full justify-center h-full">
-                  <div
-                    class="w-1/3 max-w-6 rounded-t bg-white/20 transition-all duration-500"
-                    :style="{ height: `${(m.citas / maxCitas) * 100}%` }"
-                    :title="`${m.citas} citas`"
-                  />
-                  <div
-                    class="w-1/3 max-w-6 rounded-t bg-emerald-400/80 transition-all duration-500"
-                    :style="{ height: `${(m.ofertas / maxCitas) * 100}%` }"
-                    :title="`${m.ofertas} ofertas`"
-                  />
+              <div class="flex items-center gap-2">
+                <div class="flex bg-white/4 border border-white/8 rounded-lg p-1">
+                  <button
+                    v-for="p in [30, 90, 365] as const"
+                    :key="p"
+                    :class="[
+                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all',
+                      periodo === p
+                        ? 'bg-white/12 text-white/90'
+                        : 'text-white/35 hover:text-white/60',
+                    ]"
+                    @click="periodo = p"
+                  >
+                    {{ etiquetaPeriodo(p) }}
+                  </button>
                 </div>
-                <span class="text-white/30 text-[11px]">{{ m.mes }}</span>
+                <button
+                  :disabled="descargando"
+                  class="flex items-center gap-2 bg-white text-[#0d0d0c] text-xs font-medium px-3 py-2 rounded-lg hover:bg-white/90 transition-all disabled:opacity-50"
+                  @click="exportarCsv"
+                >
+                  <Download :size="13" /> CSV
+                </button>
               </div>
             </div>
-          </section>
-
-          <!-- Asesores -->
-          <section class="bg-white/3 border border-white/6 rounded-xl p-5">
-            <h2 class="text-white/70 text-sm font-medium mb-4">Desempeño de asesores</h2>
             <table class="w-full">
-              <thead>
-                <tr
-                  class="border-b border-white/6 text-white/25 text-[10px] tracking-widest uppercase"
-                >
-                  <th class="text-left font-medium pb-2.5">Asesor</th>
-                  <th class="text-right font-medium pb-2.5">Citas</th>
-                  <th class="text-right font-medium pb-2.5">Ofertas</th>
-                  <th class="text-right font-medium pb-2.5">Cierres</th>
-                  <th class="text-right font-medium pb-2.5 pl-3 w-32">Conversión</th>
-                </tr>
-              </thead>
               <tbody>
                 <tr
-                  v-for="a in data.asesores"
-                  :key="a.nombre"
+                  v-for="f in reporte"
+                  :key="f.indicador"
                   class="border-b border-white/4 last:border-b-0"
                 >
-                  <td class="py-3 text-white/70 text-sm">{{ a.nombre }}</td>
-                  <td class="py-3 text-right text-white/50 text-sm tabular-nums">{{ a.citas }}</td>
-                  <td class="py-3 text-right text-white/50 text-sm tabular-nums">
-                    {{ a.ofertas }}
-                  </td>
-                  <td class="py-3 text-right text-white/80 text-sm tabular-nums font-medium">
-                    {{ a.cierres }}
-                  </td>
-                  <td class="py-3 pl-3">
-                    <div class="flex items-center gap-2 justify-end">
-                      <div class="w-16 h-1.5 rounded-full bg-white/8 overflow-hidden">
-                        <div
-                          class="h-full bg-emerald-400"
-                          :style="{ width: `${a.citas ? (a.ofertas / a.citas) * 100 : 0}%` }"
-                        />
-                      </div>
-                      <span class="text-white/40 text-xs tabular-nums w-9 text-right"
-                        >{{ a.citas ? Math.round((a.ofertas / a.citas) * 100) : 0 }} %</span
-                      >
-                    </div>
+                  <td class="py-2.5 text-white/60 text-sm">{{ f.indicador }}</td>
+                  <td class="py-2.5 text-right text-white/80 text-sm tabular-nums font-medium">
+                    {{ f.valor }}
                   </td>
                 </tr>
               </tbody>

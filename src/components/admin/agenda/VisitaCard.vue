@@ -19,11 +19,17 @@ import type { EstadoVisita, Visita } from '@/types/admin'
 import { ESTADO_VISITA, formatDateLabel } from './agenda'
 import { SERIF } from '@/config'
 
-const props = defineProps<{ v: Visita }>()
+const props = withDefaults(defineProps<{ v: Visita; eliminable?: boolean }>(), {
+  eliminable: true,
+})
 const emit = defineEmits<{ edit: []; delete: []; status: [EstadoVisita] }>()
 
 const cfg = computed(() => ESTADO_VISITA[props.v.estado])
 const menu = ref(false)
+/** Mismas transiciones que la API: una visita cancelada o realizada ya no cambia. */
+const activa = computed(() => !['cancelada', 'completada'].includes(props.v.estado))
+const puedeConfirmar = computed(() => ['programada', 'reprogramada'].includes(props.v.estado))
+const puedeRealizar = computed(() => ['confirmada', 'reprogramada'].includes(props.v.estado))
 
 function act(fn: () => void) {
   fn()
@@ -38,6 +44,7 @@ function act(fn: () => void) {
     <div class="flex gap-0">
       <div class="relative w-20 shrink-0 overflow-hidden">
         <img
+          v-if="v.imagen"
           :src="v.imagen"
           :alt="v.propiedad"
           class="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-300"
@@ -51,7 +58,10 @@ function act(fn: () => void) {
             <p class="text-white/70 text-sm font-medium truncate" :style="SERIF">
               {{ v.propiedad }}
             </p>
-            <p class="text-white/25 text-[10px] flex items-center gap-1 truncate mt-0.5">
+            <p
+              v-if="v.direccion"
+              class="text-white/25 text-[10px] flex items-center gap-1 truncate mt-0.5"
+            >
               <MapPin :size="9" /> {{ v.direccion }}
             </p>
           </div>
@@ -99,13 +109,15 @@ function act(fn: () => void) {
 
         <div class="flex items-center gap-2 flex-wrap">
           <a
+            v-if="v.telefonoInteresado"
             :href="`tel:${v.telefonoInteresado}`"
             class="flex items-center gap-1 text-[10px] text-white/25 hover:text-[#b8935a]/70 transition-colors"
           >
             <Phone :size="9" /> {{ v.telefonoInteresado }}
           </a>
-          <span class="text-white/10">·</span>
+          <span v-if="v.telefonoInteresado && v.correoInteresado" class="text-white/10">·</span>
           <a
+            v-if="v.correoInteresado"
             :href="`mailto:${v.correoInteresado}`"
             class="flex items-center gap-1 text-[10px] text-white/25 hover:text-[#b8935a]/70 transition-colors truncate"
           >
@@ -121,34 +133,39 @@ function act(fn: () => void) {
       @mouseleave="menu = false"
     >
       <button
+        v-if="activa"
         class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-white/50 hover:text-white/80 hover:bg-white/5 transition-all"
         @click="act(() => emit('edit'))"
       >
-        <Edit3 :size="11" /> Editar visita
+        <Edit3 :size="11" /> {{ eliminable ? 'Editar visita' : 'Reprogramar' }}
       </button>
       <button
-        v-if="v.estado === 'programada'"
+        v-if="puedeConfirmar"
         class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-emerald-400/70 hover:text-emerald-400 hover:bg-white/5 transition-all"
         @click="act(() => emit('status', 'confirmada'))"
       >
         <CheckCircle2 :size="11" /> Marcar confirmada
       </button>
       <button
-        v-if="v.estado === 'programada' || v.estado === 'confirmada'"
+        v-if="puedeRealizar"
         class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-white/40 hover:text-white/70 hover:bg-white/5 transition-all"
         @click="act(() => emit('status', 'completada'))"
       >
         <Eye :size="11" /> Marcar completada
       </button>
       <button
-        v-if="v.estado !== 'cancelada'"
+        v-if="activa"
         class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-red-400/70 hover:text-red-400 hover:bg-white/5 transition-all"
         @click="act(() => emit('status', 'cancelada'))"
       >
         <XCircle :size="11" /> Cancelar visita
       </button>
-      <div class="my-1 border-t border-white/6" />
+      <p v-if="!activa && !eliminable" class="px-3.5 py-2 text-[11px] text-white/25">
+        Visita {{ cfg.label.toLowerCase() }}: ya no admite cambios.
+      </p>
+      <div v-if="eliminable" class="my-1 border-t border-white/6" />
       <button
+        v-if="eliminable"
         class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-red-400/60 hover:text-red-400 hover:bg-red-400/5 transition-all"
         @click="act(() => emit('delete'))"
       >
