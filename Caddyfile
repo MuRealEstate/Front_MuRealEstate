@@ -1,0 +1,35 @@
+# Configuración de Caddy para el VPS.
+#   DOMINIO       dominio público (p. ej. murealestate.mx). Con "localhost" sirve en http://localhost sin certificado.
+#   API_UPSTREAM  dirección interna de la API dentro de Docker (por defecto api:8000).
+# Con un dominio real, Caddy obtiene y renueva solo el certificado HTTPS; solo requiere que el
+# dominio apunte a la IP del VPS y que los puertos 80 y 443 estén abiertos.
+
+{$DOMINIO:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API, fotos públicas y chequeo de salud: van al contenedor de FastAPI.
+	@api path /api/* /archivos/* /health
+	handle @api {
+		request_body {
+			max_size 120MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# Todo lo demás es la aplicación de Vue (SPA): las rutas desconocidas cargan index.html.
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

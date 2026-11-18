@@ -12,6 +12,13 @@ npm run build      # type-check + build de producción
 npm run lint
 ```
 
+## Producción (Docker)
+
+El `Dockerfile` compila la app y la sirve con **Caddy**, que además obtiene el certificado HTTPS y reenvía
+`/api` y `/archivos` a la API. Se levanta junto con el back usando `docker-compose.prod.yml` del repositorio
+`mu-realestate-api` (ver su `DESPLIEGUE.md`). En producción `VITE_API_URL` vale `/api/v1`: front y API
+comparten dominio.
+
 ## Pantallas / rutas
 
 | Ruta | Vista | Acceso |
