@@ -971,3 +971,48 @@ export const adminVisitasService = {
   actualizar: (id: number, patch: Partial<Visita>) => visitasBase.actualizar(id, patch),
   eliminar: (id: number) => visitasBase.eliminar(id),
 }
+
+// ── Datos internos de una propiedad (/propiedades/{id}/interno) ──────────────
+
+export interface DatosInternos {
+  precio_real: string | null
+  valor_minimo: string | null
+  comision_pct: string | null
+  direccion_exacta: string | null
+  notas: string | null
+  propietario: { nombre: string; telefono: string | null; email: string | null } | null
+  actualizado_en?: string
+}
+
+export type DatosInternosForm = Omit<DatosInternos, 'actualizado_en' | 'propietario'> & {
+  propietario: DatosInternos['propietario'] | undefined
+}
+
+const internosMock = new Map<number, DatosInternos>()
+
+/**
+ * Precio real, valor mínimo, comisión, dirección exacta, propietario y notas.
+ * La API solo los entrega a quien tiene el permiso `propiedades:ver_interno` y los
+ * cambios quedan en la bitácora de auditoría.
+ */
+export const adminInternosService = {
+  /** `null` si la propiedad todavía no tiene datos internos registrados. */
+  async obtener(id: number): Promise<DatosInternos | null> {
+    if (USE_MOCKS) return mockDelay(internosMock.get(id) ?? null, 150)
+    try {
+      return await http<DatosInternos>(`/propiedades/${id}/interno`)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null
+      throw e
+    }
+  },
+
+  async guardar(id: number, datos: DatosInternosForm): Promise<DatosInternos> {
+    if (USE_MOCKS) {
+      const actual = { ...datos, propietario: datos.propietario ?? null }
+      internosMock.set(id, actual)
+      return mockDelay(actual, 200)
+    }
+    return http<DatosInternos>(`/propiedades/${id}/interno`, { method: 'PUT', body: datos })
+  },
+}

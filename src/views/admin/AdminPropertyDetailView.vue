@@ -16,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon.vue'
+import DatosInternosCard from '@/components/admin/DatosInternosCard.vue'
 import { ESTADO_PROPIEDAD, iniciales } from '@/components/admin/estadoPropiedad'
 import { adminPropiedadesService } from '@/services/admin.service'
 import type { EstadoPropiedad, PropiedadAdmin } from '@/types/propiedad'
@@ -314,6 +315,8 @@ const meta = computed(() => {
               <WhatsAppIcon :size="15" /> Contactar por WhatsApp
             </a>
           </div>
+
+          <DatosInternosCard :propiedad-id="propiedad.id" />
 
           <div class="bg-white/3 border border-white/6 rounded-xl p-5">
             <p class="text-white/30 text-xs tracking-widest uppercase mb-4">Información</p>
