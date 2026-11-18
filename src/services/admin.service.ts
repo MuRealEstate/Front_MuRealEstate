@@ -600,8 +600,20 @@ function aUsuarioAdmin(u: UsuarioApi): UsuarioAdmin {
 function rolApi(rol: RolAdmin) {
   const r = ROL_API[rol]
   if (!r)
-    throw new ApiError(422, 'Ese rol todavía no existe en el sistema; usa Administrador o Agente.')
+    throw new ApiError(422, 'Ese rol todavía no existe en el sistema; usa Administrador o Asesor.')
   return r
+}
+
+export interface RolApi {
+  id: number
+  nombre: string
+  descripcion: string | null
+  permisos: string[]
+}
+
+/** Roles con sus permisos tal como los define la API (solo lectura). */
+export const adminRolesService = {
+  listar: () => http<RolApi[]>('/usuarios/roles'),
 }
 
 const usuariosBase = resource<UsuarioAdmin>('/admin/usuarios', usuarios)

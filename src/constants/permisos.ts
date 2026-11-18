@@ -30,3 +30,31 @@ export const PERMISOS_POR_ROL: Record<RolAdmin, string[]> = {
   agente: ['ver_propiedades', 'editar_propiedades', 'ver_solicitudes', 'gestionar_solicitudes'],
   visor: ['ver_propiedades', 'ver_solicitudes', 'ver_reportes'],
 }
+
+/**
+ * Permisos reales de la API (GET /usuarios/roles). Cada rol trae sus claves; aquí se
+ * agrupan y se les pone nombre para mostrarlos en «Roles & Permisos».
+ */
+export const PERMISOS_API: Record<string, { label: string; grupo: string }> = {
+  'propiedades:ver': { label: 'Ver propiedades', grupo: 'Propiedades' },
+  'propiedades:editar': { label: 'Editar propiedades', grupo: 'Propiedades' },
+  'propiedades:ver_interno': { label: 'Ver datos internos', grupo: 'Propiedades' },
+  'propiedades:editar_interno': { label: 'Editar datos internos', grupo: 'Propiedades' },
+  'propiedades:publicar': { label: 'Publicar y moderar', grupo: 'Propiedades' },
+  'catalogos:gestionar': { label: 'Catálogos', grupo: 'Propiedades' },
+  'solicitudes:gestionar': { label: 'Atender solicitudes', grupo: 'Solicitudes y CRM' },
+  'avisos:enviar': { label: 'Enviar avisos', grupo: 'Solicitudes y CRM' },
+  'prospectos:gestionar': { label: 'Prospectos (CRM)', grupo: 'Solicitudes y CRM' },
+  'citas:gestionar': { label: 'Agenda de visitas', grupo: 'Solicitudes y CRM' },
+  'usuarios:gestionar': { label: 'Usuarios y roles', grupo: 'Administración' },
+  'auditoria:ver': { label: 'Bitácora de auditoría', grupo: 'Administración' },
+  'dashboard:ver': { label: 'Dashboard y reportes', grupo: 'Administración' },
+  'expedientes:ver': { label: 'Ver expedientes', grupo: 'Módulos del equipo' },
+  'expedientes:validar': { label: 'Validar documentos', grupo: 'Módulos del equipo' },
+  'resenas:moderar': { label: 'Moderar reseñas', grupo: 'Módulos del equipo' },
+  'contratos:gestionar': { label: 'Contratos', grupo: 'Módulos del equipo' },
+  'entregas:gestionar': { label: 'Actas de entrega', grupo: 'Módulos del equipo' },
+  'cuenta:usar': { label: 'Cuenta del sitio', grupo: 'Sitio público' },
+}
+
+export const GRUPOS_PERMISOS_API = [...new Set(Object.values(PERMISOS_API).map((p) => p.grupo))]

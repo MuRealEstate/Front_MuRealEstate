@@ -16,7 +16,7 @@ export const ROLES = {
     icon: ShieldCheck,
   },
   agente: {
-    label: 'Agente',
+    label: 'Asesor',
     color: 'text-amber-400',
     bg: 'bg-amber-400/10 border-amber-400/20',
     icon: UserCheck,

@@ -19,8 +19,14 @@ import AdminTopBar from '@/components/admin/AdminTopBar.vue'
 import AdminLogoutActions from '@/components/admin/AdminLogoutActions.vue'
 import UserModal from '@/components/admin/UserModal.vue'
 import { ESTADOS_USUARIO, ROLES, ROLES_KEYS } from '@/components/admin/rolesConfig'
-import { PERMISOS_CATALOGO, PERMISOS_POR_ROL } from '@/constants/permisos'
-import { adminUsuariosService } from '@/services/admin.service'
+import {
+  GRUPOS_PERMISOS_API,
+  PERMISOS_API,
+  PERMISOS_CATALOGO,
+  PERMISOS_POR_ROL,
+} from '@/constants/permisos'
+import { adminRolesService, adminUsuariosService, type RolApi } from '@/services/admin.service'
+import { USE_MOCKS } from '@/services/http'
 import type { RolAdmin, UsuarioAdmin } from '@/types/admin'
 import { SERIF } from '@/config'
 
@@ -35,9 +41,31 @@ const modal = ref<{ open: boolean; usuario: UsuarioAdmin | null; mode: 'edit' | 
 const menuOpen = ref<number | null>(null)
 const tab = ref<'usuarios' | 'roles'>('usuarios')
 
+const rolesApi = ref<RolApi[]>([])
+
 onMounted(async () => {
   usuarios.value = await adminUsuariosService.listar()
+  if (!USE_MOCKS) rolesApi.value = await adminRolesService.listar()
 })
+
+/** Nombre, estilo y alcance de cada rol de la API. */
+const ROL_API_INFO: Record<string, { label: string; front?: RolAdmin; nota: string }> = {
+  administrador: { label: 'Administrador', front: 'admin', nota: 'Personal con acceso total' },
+  asesor: { label: 'Asesor', front: 'agente', nota: 'Personal de ventas y atención' },
+  cliente: { label: 'Cliente', nota: 'Cuenta del sitio público' },
+  propietario: { label: 'Propietario', nota: 'Cuenta del sitio público' },
+}
+const estiloRol = (nombre: string) => ROLES[ROL_API_INFO[nombre]?.front ?? 'visor']
+const usuariosDeRol = (nombre: string) => {
+  const front = ROL_API_INFO[nombre]?.front
+  return front ? usuarios.value.filter((u) => u.rol === front).length : null
+}
+const TOTAL_PERMISOS_API = Object.keys(PERMISOS_API).length
+const permisosDe = (u: UsuarioAdmin) => {
+  if (USE_MOCKS) return u.permisos.length
+  const nombre = u.rol === 'admin' ? 'administrador' : 'asesor'
+  return rolesApi.value.find((r) => r.nombre === nombre)?.permisos.length ?? 0
+}
 
 const filtrados = computed(() => {
   const q = search.value.toLowerCase()
@@ -62,13 +90,20 @@ const stats = computed(() => [
     color: 'text-red-400',
     icon: UserX,
   },
-  { label: 'Roles definidos', value: ROLES_KEYS.length, color: 'text-purple-400', icon: Lock },
+  {
+    label: 'Roles definidos',
+    value: USE_MOCKS ? ROLES_KEYS.length : rolesApi.value.length,
+    color: 'text-purple-400',
+    icon: Lock,
+  },
 ])
 
 const grupos = [...new Set(PERMISOS_CATALOGO.map((p) => p.grupo))]
 const filtrosRol: [RolAdmin | 'todos', string][] = [
   ['todos', 'Todos'],
-  ...ROLES_KEYS.map((k) => [k, ROLES[k].label] as [RolAdmin, string]),
+  ...(USE_MOCKS ? ROLES_KEYS : (['admin', 'agente'] as RolAdmin[])).map(
+    (k) => [k, ROLES[k].label] as [RolAdmin, string],
+  ),
 ]
 
 const initials = (name: string) =>
@@ -280,7 +315,8 @@ async function handleToggleEstado(u: UsuarioAdmin) {
                 </td>
                 <td class="px-4 py-4 hidden xl:table-cell">
                   <span class="text-white/30 text-xs"
-                    >{{ u.permisos.length }} / {{ PERMISOS_CATALOGO.length }}</span
+                    >{{ permisosDe(u) }} /
+                    {{ USE_MOCKS ? PERMISOS_CATALOGO.length : TOTAL_PERMISOS_API }}</span
                   >
                 </td>
                 <td class="px-4 py-4 text-right relative">
@@ -327,6 +363,68 @@ async function handleToggleEstado(u: UsuarioAdmin) {
           </table>
         </div>
       </template>
+
+      <div v-else-if="!USE_MOCKS" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div
+          v-for="rol in rolesApi"
+          :key="rol.id"
+          class="bg-white/3 border border-white/6 rounded-2xl p-5"
+        >
+          <div class="flex items-center gap-3 mb-4">
+            <div
+              :class="[
+                'w-8 h-8 rounded-xl border flex items-center justify-center',
+                estiloRol(rol.nombre).bg,
+                estiloRol(rol.nombre).color,
+              ]"
+            >
+              <component :is="estiloRol(rol.nombre).icon" :size="11" />
+            </div>
+            <div>
+              <p :class="['text-sm font-medium', estiloRol(rol.nombre).color]">
+                {{ ROL_API_INFO[rol.nombre]?.label ?? rol.nombre }}
+              </p>
+              <p class="text-white/25 text-xs">
+                {{ ROL_API_INFO[rol.nombre]?.nota }}
+                <template v-if="usuariosDeRol(rol.nombre) !== null">
+                  · {{ usuariosDeRol(rol.nombre) }} usuario{{
+                    usuariosDeRol(rol.nombre) !== 1 ? 's' : ''
+                  }}
+                </template>
+                · {{ rol.permisos.length }} permiso{{ rol.permisos.length !== 1 ? 's' : '' }}
+              </p>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div v-for="grupo in GRUPOS_PERMISOS_API" :key="grupo">
+              <p class="text-white/20 text-[10px] tracking-widest uppercase mb-1.5">{{ grupo }}</p>
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="[clave, p] in Object.entries(PERMISOS_API).filter(
+                    ([, x]) => x.grupo === grupo,
+                  )"
+                  :key="clave"
+                  :title="clave"
+                  :class="[
+                    'inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border',
+                    rol.permisos.includes(clave)
+                      ? [estiloRol(rol.nombre).bg, estiloRol(rol.nombre).color]
+                      : 'bg-transparent border-white/5 text-white/15',
+                  ]"
+                >
+                  <Check v-if="rol.permisos.includes(clave)" :size="8" />
+                  <X v-else :size="8" />
+                  {{ p.label }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="md:col-span-2 text-white/25 text-xs">
+          Los permisos de cada rol los define el servidor; el rol de una persona se cambia desde la
+          pestaña Usuarios.
+        </p>
+      </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div
