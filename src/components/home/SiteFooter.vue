@@ -29,6 +29,7 @@ const cols = [
     title: 'Empresa',
     links: [
       { label: 'Quiénes somos', action: () => scrollTo('nosotros') },
+      { label: 'Blog', action: () => window.location.assign('/blog/') },
       { label: 'Área de administradores', action: () => router.push('/admin') },
       { label: 'Contacto', action: () => scrollTo('contacto') },
     ],

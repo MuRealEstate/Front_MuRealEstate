@@ -55,6 +55,11 @@ const navLinks = [
         >
           {{ label }}
         </button>
+        <a
+          href="/blog/"
+          class="px-4 py-2 rounded-lg text-sm text-[#7a7067] hover:text-[#1a1714] hover:bg-[#ede8e2] transition-all duration-150"
+          >Blog</a
+        >
       </nav>
 
       <div class="hidden md:flex items-center gap-2">
@@ -119,6 +124,11 @@ const navLinks = [
       >
         {{ label }}
       </button>
+      <a
+        href="/blog/"
+        class="px-3 py-2.5 rounded-lg text-sm text-[#7a7067] hover:text-[#1a1714] hover:bg-[#ede8e2] transition-colors"
+        >Blog</a
+      >
       <div class="h-px bg-[#1a1714]/8 my-1" />
       <div class="flex gap-2">
         <button
