@@ -15,6 +15,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
   routes: [
     // ── Sitio público / usuario ──
+    { path: '/aviso-de-privacidad', component: () => import('@/views/PrivacyView.vue') },
     { path: '/', name: 'home', component: () => import('@/views/user/HomeView.vue') },
     { path: '/home', redirect: '/' },
     {
