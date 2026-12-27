@@ -73,7 +73,7 @@ const sectionCls = 'text-white/25 text-[10px] font-semibold tracking-widest uppe
               <input
                 v-model="form.propiedad"
                 :class="inputCls"
-                placeholder="Ej: Penthouse en Polanco"
+                placeholder="Ej: Penthouse en Puerto Cancún"
               />
             </div>
             <div>
@@ -120,7 +120,7 @@ const sectionCls = 'text-white/25 text-[10px] font-semibold tracking-widest uppe
               <input
                 v-model="form.telefonoInteresado"
                 :class="inputCls"
-                placeholder="+52 55 XXXX XXXX"
+                placeholder="+52 998 XXXX XXXX"
               />
             </div>
             <div>
