@@ -64,7 +64,7 @@ const nuevoForm = (): PropiedadFormData => ({
   descripcion: '',
   calle: '',
   colonia: '',
-  ciudad: USE_MOCKS ? 'CDMX' : 'Cancún',
+  ciudad: 'Cancún',
   habitaciones: 1,
   banos: 1,
   estacionamientos: 1,
@@ -302,7 +302,7 @@ function publicarOtra() {
                   <input
                     v-model="form.nombre"
                     type="text"
-                    placeholder="Ej. Casa Contemporánea en Lomas de Chapultepec"
+                    placeholder="Ej. Casa Contemporánea en Supermanzana 55"
                     :class="inputCls"
                   />
                 </div>
@@ -405,7 +405,7 @@ function publicarOtra() {
                   <input
                     v-model="form.calle"
                     type="text"
-                    placeholder="Ej. Av. Reforma 123, Int. 4"
+                    placeholder="Ej. Av. Huayacán 123, Int. 4"
                     :class="inputCls"
                   />
                 </div>
@@ -415,13 +415,13 @@ function publicarOtra() {
                     <input
                       v-model="form.colonia"
                       type="text"
-                      placeholder="Ej. Lomas de Chapultepec"
+                      placeholder="Ej. Supermanzana 55"
                       :class="inputCls"
                     />
                   </div>
                   <div>
                     <FieldLabel>Ciudad</FieldLabel>
-                    <input v-model="form.ciudad" type="text" placeholder="CDMX" :class="inputCls" />
+                    <input v-model="form.ciudad" type="text" placeholder="Cancún" :class="inputCls" />
                   </div>
                 </template>
                 <template v-else>
@@ -556,7 +556,7 @@ function publicarOtra() {
                     <input
                       v-model="contacto.telefono"
                       type="tel"
-                      placeholder="+52 55 0000 0000"
+                      placeholder="+52 998 0000 0000"
                       :class="inputCls"
                     />
                   </div>
