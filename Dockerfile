@@ -10,7 +10,7 @@ COPY . .
 # En producción el front y la API comparten dominio: la API se llama con ruta relativa.
 ARG VITE_API_URL=/api/v1
 ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build
+RUN node blog-build.mjs && npm run build
 
 FROM caddy:2.10-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
