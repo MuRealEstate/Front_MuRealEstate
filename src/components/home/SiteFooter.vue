@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Facebook, Instagram, Linkedin, Twitter } from 'lucide-vue-next'
 import muIsotipo from '@/assets/images/IsotipoMUrealEstate-removebg-preview.png'
 import { SERIF } from '@/config'
 
@@ -21,17 +20,15 @@ const cols = [
   {
     title: 'Zonas',
     links: [
-      { label: 'Polanco', action: () => scrollTo('propiedades') },
-      { label: 'Lomas de Chapultepec', action: () => scrollTo('propiedades') },
-      { label: 'Condesa & Roma', action: () => scrollTo('propiedades') },
-      { label: 'Santa Fe', action: () => scrollTo('propiedades') },
+      { label: 'Cancún', action: () => scrollTo('propiedades') },
+      { label: 'Puerto Morelos', action: () => scrollTo('propiedades') },
+      { label: 'Playa del Carmen', action: () => scrollTo('propiedades') },
     ],
   },
   {
     title: 'Empresa',
     links: [
       { label: 'Quiénes somos', action: () => scrollTo('nosotros') },
-      { label: 'Testimonios', action: () => scrollTo('testimonios') },
       { label: 'Área de administradores', action: () => router.push('/admin') },
       { label: 'Contacto', action: () => scrollTo('contacto') },
     ],
@@ -39,19 +36,13 @@ const cols = [
   {
     title: 'Legal',
     links: [
-      { label: 'Aviso de privacidad', action: noop },
+      { label: 'Aviso de privacidad', action: () => router.push('/aviso-de-privacidad') },
       { label: 'Términos y condiciones', action: noop },
       { label: 'Política de cookies', action: noop },
     ],
   },
 ]
 
-const socials = [
-  { label: 'Instagram', icon: Instagram },
-  { label: 'Facebook', icon: Facebook },
-  { label: 'Twitter', icon: Twitter },
-  { label: 'LinkedIn', icon: Linkedin },
-]
 </script>
 
 <template>
@@ -78,7 +69,7 @@ const socials = [
             </div>
           </div>
           <p class="text-white/30 text-xs leading-relaxed max-w-xs">
-            Conectamos personas con propiedades excepcionales en la Ciudad de México desde 2015.
+            Conectamos personas con propiedades excepcionales en Cancún, Puerto Morelos y Playa del Carmen.
           </p>
         </div>
         <div v-for="col in cols" :key="col.title">
@@ -100,18 +91,8 @@ const socials = [
 
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <p class="text-white/20 text-xs">
-          © 2026 MU Real Estate S.A. de C.V. Todos los derechos reservados.
+          © 2026 MU Real Estate Todos los derechos reservados.
         </p>
-        <div class="flex items-center gap-4">
-          <button
-            v-for="s in socials"
-            :key="s.label"
-            :title="s.label"
-            class="text-white/20 hover:text-white/60 transition-colors"
-          >
-            <component :is="s.icon" :size="14" />
-          </button>
-        </div>
       </div>
     </div>
   </footer>
