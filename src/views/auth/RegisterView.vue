@@ -136,7 +136,7 @@ async function handleSubmit() {
           id="telefono"
           v-model="form.telefono"
           type="tel"
-          placeholder="+52 55 0000 0000"
+          placeholder="+52 998 0000 0000"
           required
           :class="inputCls"
         />
