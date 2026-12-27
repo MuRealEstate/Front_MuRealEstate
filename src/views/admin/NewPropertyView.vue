@@ -71,7 +71,7 @@ const form = reactive<PropiedadFormData>({
   descripcion: '',
   calle: '',
   colonia: '',
-  ciudad: USE_MOCKS ? 'CDMX' : 'Cancún',
+  ciudad: 'Cancún',
   habitaciones: 1,
   banos: 1,
   estacionamientos: 1,
@@ -222,7 +222,7 @@ async function handleSave() {
                 <input
                   v-model="form.nombre"
                   type="text"
-                  placeholder="Ej. Casa Contemporánea en Lomas"
+                  placeholder="Ej. Casa Contemporánea en Huayacán"
                   :class="inputCls"
                 />
               </div>
@@ -314,13 +314,13 @@ async function handleSave() {
                   <input
                     v-model="form.colonia"
                     type="text"
-                    placeholder="Ej. Lomas de Chapultepec"
+                    placeholder="Ej. Supermanzana 55"
                     :class="inputCls"
                   />
                 </div>
                 <div>
                   <label :class="labelCls">Ciudad</label>
-                  <input v-model="form.ciudad" type="text" placeholder="CDMX" :class="inputCls" />
+                  <input v-model="form.ciudad" type="text" placeholder="Cancún" :class="inputCls" />
                 </div>
               </template>
               <template v-else>

@@ -4,9 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import HomeNav from '@/components/home/HomeNav.vue'
 import HeroSearch, { type BusquedaHome } from '@/components/home/HeroSearch.vue'
 import PropertyCarousel from '@/components/home/PropertyCarousel.vue'
-import StatsSection from '@/components/home/StatsSection.vue'
 import AboutSection from '@/components/home/AboutSection.vue'
-import TestimonialsSection from '@/components/home/TestimonialsSection.vue'
 import ContactSection from '@/components/home/ContactSection.vue'
 import SiteFooter from '@/components/home/SiteFooter.vue'
 import WhatsAppFab from '@/components/home/WhatsAppFab.vue'
@@ -117,9 +115,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <StatsSection />
     <AboutSection />
-    <TestimonialsSection />
     <ContactSection />
     <SiteFooter />
     <WhatsAppFab />

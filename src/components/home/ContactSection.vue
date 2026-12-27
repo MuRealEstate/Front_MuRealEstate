@@ -2,13 +2,9 @@
 import { reactive, ref } from 'vue'
 import {
   ArrowRight,
-  Facebook,
-  Instagram,
-  Linkedin,
   Mail,
   MapPin,
   Phone,
-  Twitter,
 } from 'lucide-vue-next'
 import { contactoService } from '@/services/contacto.service'
 import { SERIF } from '@/config'
@@ -38,17 +34,11 @@ const inputCls =
 const labelCls = 'text-[#1a1714] text-xs font-medium tracking-wider uppercase mb-1.5 block'
 
 const contactItems = [
-  { label: 'Teléfono', val: '+52 55 1234 5678', icon: Phone },
-  { label: 'Correo electrónico', val: 'contacto@murealestate.mx', icon: Mail },
-  { label: 'Oficina principal', val: 'Av. Presidente Masaryk 123, Polanco, CDMX', icon: MapPin },
+  { label: 'Teléfono', val: '+52 998 408 8656', icon: Phone },
+  { label: 'Correo electrónico', val: 'contacto@murealestate.com', icon: Mail },
+  { label: 'Domicilio', val: 'De Porto Kara, SM 55, C.P. 77533, Cancún, Q.R.', icon: MapPin },
 ]
 
-const socialLinks = [
-  { label: 'Instagram', icon: Instagram },
-  { label: 'Facebook', icon: Facebook },
-  { label: 'Twitter', icon: Twitter },
-  { label: 'LinkedIn', icon: Linkedin },
-]
 </script>
 
 <template>
@@ -61,8 +51,8 @@ const socialLinks = [
             Hablemos sobre tu próxima propiedad.
           </h2>
           <p class="text-[#7a7067] text-sm leading-relaxed mb-10">
-            Nuestros asesores están disponibles de lunes a viernes de 9:00 a 19:00 h y sábados de
-            10:00 a 14:00 h. Respondemos en menos de dos horas.
+            Atendemos de lunes a viernes de 9:00 a 17:00 h, sábados de 9:00 a 14:30 h y domingos de
+            9:00 a 17:00 h.
           </p>
           <div class="flex flex-col gap-5 mb-8">
             <div v-for="item in contactItems" :key="item.label" class="flex items-start gap-4">
@@ -76,16 +66,6 @@ const socialLinks = [
                 <p class="text-[#1a1714] text-sm">{{ item.val }}</p>
               </div>
             </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <button
-              v-for="s in socialLinks"
-              :key="s.label"
-              :title="s.label"
-              class="w-9 h-9 rounded-md bg-[#f5f2ee] flex items-center justify-center text-[#7a7067] hover:bg-[#1a1714] hover:text-white transition-all duration-200"
-            >
-              <component :is="s.icon" :size="16" />
-            </button>
           </div>
         </div>
 
@@ -106,7 +86,7 @@ const socialLinks = [
               <input
                 v-model="form.telefono"
                 type="tel"
-                placeholder="+52 55 0000 0000"
+                placeholder="+52 998 000 0000"
                 :class="inputCls"
               />
             </div>
@@ -142,8 +122,9 @@ const socialLinks = [
               >Enviar mensaje <ArrowRight :size="14"
             /></span>
           </button>
-          <p class="text-[#a89f95] text-xs text-center">
-            Respondemos en menos de 2 horas en días hábiles.
+          <p class="text-[#7a7067] text-xs text-center">
+            Al enviar tus datos se tratan conforme al
+            <RouterLink to="/aviso-de-privacidad" class="underline">Aviso de privacidad</RouterLink>.
           </p>
         </form>
       </div>

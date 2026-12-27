@@ -25,7 +25,6 @@ function scrollTo(id: string) {
 const navLinks = [
   { label: 'Propiedades', id: 'propiedades' },
   { label: 'Quiénes Somos', id: 'nosotros' },
-  { label: 'Testimonios', id: 'testimonios' },
   { label: 'Contacto', id: 'contacto' },
 ]
 </script>
