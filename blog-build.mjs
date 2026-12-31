@@ -8,7 +8,7 @@ const MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octu
 const E = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const fecha = (f) => { const [y, m, d] = f.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${y}` }
 const CSS = `*{box-sizing:border-box}body{margin:0;background:#fdfaf7;color:#1a1714;font:400 18px/1.7 'DM Sans',system-ui,sans-serif}
-a{color:#7d5f30}h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.25}
+a{color:#7d5f30}article a,.cta a{text-decoration:underline;text-underline-offset:3px}h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.25}
 h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .4em}h2{font-size:28px;margin:1.6em 0 .5em}h3{font-size:21px;margin:1.4em 0 .4em}
 header,footer{background:#1a1714;color:#fdfaf7;padding:18px 20px}header a,footer a{color:#fdfaf7;text-decoration:none}
 header nav{max-width:1040px;margin:auto;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}header nav b{letter-spacing:.14em}
