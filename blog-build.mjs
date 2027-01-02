@@ -1,9 +1,9 @@
-// Genera public/blog/*, public/sitemap.xml y public/robots.txt a partir de blog-articulos.json.
+// Genera public/blog/*, public/sitemap.xml y public/robots.txt a partir de blog-articulos.json y blog-articulos-2.json.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const BASE = 'https://murealestate.com'
-const ARTS = JSON.parse(readFileSync('blog-articulos.json', 'utf8'))
+const ARTS = ['blog-articulos.json', 'blog-articulos-2.json'].flatMap((f) => JSON.parse(readFileSync(f, 'utf8')))
 const MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ')
 const E = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const fecha = (f) => { const [y, m, d] = f.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${y}` }
