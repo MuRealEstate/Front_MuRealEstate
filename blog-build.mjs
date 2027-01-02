@@ -19,6 +19,8 @@ header nav span{display:flex;gap:18px}main{max-width:760px;margin:auto;padding:3
 .lista a{color:#1a1714;text-decoration:none}.cta{margin-top:40px;border-top:3px solid #b8935a;background:#f5f2ee;border-radius:0 0 12px 12px;padding:20px 24px}
 footer{font-size:15px;text-align:center}footer p{margin:4px}`
 
+const tituloSeo = (a) => { const t = a.seo || a.titulo; return (t + ' | MU Real Estate').length <= 60 ? `${t} | MU Real Estate` : t }
+
 function pagina(title, desc, path, body, ld, ancho) {
   const tag = ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''
   return `<!DOCTYPE html>
@@ -63,7 +65,7 @@ for (const a of ARTS) {
 ${a.html}
 </article>
 <aside class="cta"><strong>¿Quiere comprar, vender o rentar en la Riviera Maya?</strong><br>Escríbanos a <a href="mailto:contacto@murealestate.com">contacto@murealestate.com</a> o llame al <a href="tel:+529984088656">+52 998 408 8656</a>.</aside>`
-  escribir(`public/blog/${a.slug}/index.html`, pagina(`${a.titulo} | MU Real Estate`, a.descripcion, path, body, ld))
+  escribir(`public/blog/${a.slug}/index.html`, pagina(tituloSeo(a), a.descripcion, path, body, ld))
 }
 
 const items = ARTS.map((a) => `<li><h2><a href="/blog/${a.slug}/">${E(a.titulo)}</a></h2><p>${E(a.descripcion)}</p></li>`).join('')
