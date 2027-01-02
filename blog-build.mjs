@@ -1,5 +1,5 @@
 // Genera public/blog/*, public/sitemap.xml y public/robots.txt a partir de blog-articulos.json y blog-articulos-2.json.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const BASE = 'https://murealestate.com'
@@ -17,11 +17,12 @@ header nav span{display:flex;gap:18px}main{max-width:760px;margin:auto;padding:3
 .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px;padding:0;list-style:none}
 .lista li{border:1px solid #e8e3dc;background:#fff;border-radius:12px;padding:22px}.lista h2{font-size:22px;margin:0 0 .4em}.lista p{margin:0;font-size:16px;color:#4d4640}
 .lista a{color:#1a1714;text-decoration:none}.cta{margin-top:40px;border-top:3px solid #b8935a;background:#f5f2ee;border-radius:0 0 12px 12px;padding:20px 24px}
-footer{font-size:15px;text-align:center}footer p{margin:4px}`
+footer{font-size:15px;text-align:center}footer p{margin:4px}
+figure{margin:0 0 1.4em}figure img{display:block;width:100%;height:auto;border-radius:12px}figcaption{color:#7a7067;font-size:13px;margin-top:6px}`
 
 const tituloSeo = (a) => { const t = a.seo || a.titulo; return (t + ' | MU Real Estate').length <= 60 ? `${t} | MU Real Estate` : t }
 
-function pagina(title, desc, path, body, ld, ancho) {
+function pagina(title, desc, path, body, ld, ancho, img) {
   const tag = ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''
   return `<!DOCTYPE html>
 <html lang="es-MX">
@@ -34,7 +35,7 @@ function pagina(title, desc, path, body, ld, ancho) {
 <link rel="icon" href="/favicon.ico">
 <meta property="og:title" content="${E(title)}">
 <meta property="og:description" content="${E(desc)}">
-<meta property="og:url" content="${BASE}${path}">
+<meta property="og:url" content="${BASE}${path}">${img ? `\n<meta property="og:image" content="${BASE}${img}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/blog/blog.css">
@@ -59,13 +60,16 @@ for (const a of ARTS) {
   const ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: a.titulo, description: a.descripcion,
     datePublished: a.fecha, inLanguage: 'es-MX', mainEntityOfPage: BASE + path,
     author: { '@type': 'Organization', name: 'MU Real Estate' } }
+  const img = existsSync(`public/blog-img/${a.slug}.webp`) ? `/blog-img/${a.slug}.webp` : null
+  if (img) ld.image = BASE + img
+  const figura = img ? `<figure><img src="${img}" alt="Imagen ilustrativa: ${E(a.titulo)}" width="1000" height="667" fetchpriority="high"><figcaption>Imagen ilustrativa</figcaption></figure>\n` : ''
   const body = `<p class="meta"><a href="/blog/">Blog</a> · ${fecha(a.fecha)}</p>
 <article>
 <h1>${E(a.titulo)}</h1>
-${a.html}
+${figura}${a.html}
 </article>
 <aside class="cta"><strong>¿Quiere comprar, vender o rentar en la Riviera Maya?</strong><br>Escríbanos a <a href="mailto:contacto@murealestate.com">contacto@murealestate.com</a> o llame al <a href="tel:+529984088656">+52 998 408 8656</a>.</aside>`
-  escribir(`public/blog/${a.slug}/index.html`, pagina(tituloSeo(a), a.descripcion, path, body, ld))
+  escribir(`public/blog/${a.slug}/index.html`, pagina(tituloSeo(a), a.descripcion, path, body, ld, false, img))
 }
 
 const items = ARTS.map((a) => `<li><h2><a href="/blog/${a.slug}/">${E(a.titulo)}</a></h2><p>${E(a.descripcion)}</p></li>`).join('')
