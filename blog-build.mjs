@@ -60,9 +60,10 @@ for (const a of ARTS) {
   const ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: a.titulo, description: a.descripcion,
     datePublished: a.fecha, inLanguage: 'es-MX', mainEntityOfPage: BASE + path,
     author: { '@type': 'Organization', name: 'MU Real Estate' } }
-  const img = existsSync(`public/blog-img/${a.slug}.webp`) ? `/blog-img/${a.slug}.webp` : null
+  const foto = existsSync(`public/blog-img/${a.slug}.webp`)
+  const img = foto ? `/blog-img/${a.slug}.webp` : existsSync(`public/blog-portada/${a.slug}.webp`) ? `/blog-portada/${a.slug}.webp` : null
   if (img) ld.image = BASE + img
-  const figura = img ? `<figure><img src="${img}" alt="Imagen ilustrativa: ${E(a.titulo)}" width="1000" height="667" fetchpriority="high"><figcaption>Imagen ilustrativa</figcaption></figure>\n` : ''
+  const figura = img ? `<figure><img src="${img}" alt="${foto ? 'Imagen ilustrativa' : 'Portada'}: ${E(a.titulo)}" width="1000" height="667" fetchpriority="high">${foto ? '<figcaption>Imagen ilustrativa</figcaption>' : ''}</figure>\n` : ''
   const body = `<p class="meta"><a href="/blog/">Blog</a> · ${fecha(a.fecha)}</p>
 <article>
 <h1>${E(a.titulo)}</h1>
